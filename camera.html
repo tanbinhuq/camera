@@ -2,7 +2,7 @@
 <html lang="bn">
 <head>
 <meta charset="utf-8">
-<title>ক্যামেরা</title>
+<title>ক্যামেরা HD</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 :root{--bg:#000;--fg:#fff;--yellow:#ffd60a;--dim:rgba(255,255,255,.18);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -82,7 +82,7 @@ const STYLES={
 async function start(){
   if(stream)stream.getTracks().forEach(t=>t.stop());
   try{
-    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:1920},height:{ideal:1080}},audio:false});
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:4032},height:{ideal:3024}},audio:false});
     v.srcObject=stream;
     msg.style.display='none';applyZoom();
   }catch(e){
@@ -98,18 +98,25 @@ $('flip').onclick=()=>{facing=facing==='user'?'environment':'user';start()};
 $('flashBtn').onclick=e=>{flashOn=!flashOn;e.target.textContent=flashOn?'ফ্ল্যাশ চালু':'ফ্ল্যাশ বন্ধ';e.target.classList.toggle('on',flashOn)};
 $('timerBtn').onclick=e=>{timer=timer===0?3:timer===3?10:0;e.target.textContent=timer?`টাইমার ${timer}সে`:'টাইমার বন্ধ';e.target.classList.toggle('on',!!timer)};
 
-function snap(){
-  if(!v.videoWidth)return;
-  const c=$('c'),w=v.videoWidth,h=v.videoHeight;
-  c.width=w;c.height=h;
+async function snap(){
+  let src,w,h;
+  try{
+    const tr=stream.getVideoTracks()[0];
+    const blob=await new ImageCapture(tr).takePhoto();
+    src=await createImageBitmap(blob);w=src.width;h=src.height;
+  }catch(e){
+    if(!v.videoWidth)return;
+    src=v;w=v.videoWidth;h=v.videoHeight;
+  }
+  const c=$('c');c.width=w;c.height=h;
   const x=c.getContext('2d');
   x.filter=STYLES[style].f;
   x.save();
   if(facing==='user'){x.translate(w,0);x.scale(-1,1)}
   const sw=w/zoom,sh=h/zoom;
-  x.drawImage(v,(w-sw)/2,(h-sh)/2,sw,sh,0,0,w,h);
+  x.drawImage(src,(w-sw)/2,(h-sh)/2,sw,sh,0,0,w,h);
   x.restore();
-  const url=c.toDataURL('image/jpeg',.92);
+  const url=c.toDataURL('image/jpeg',.97);
   photos.unshift(url);
   $('thumb').style.backgroundImage=`url(${url})`;
   const f=$('flash');f.style.transition='none';f.style.opacity=flashOn?1:.6;
